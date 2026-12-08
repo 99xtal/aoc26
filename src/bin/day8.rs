@@ -4,29 +4,27 @@ fn generate_password_better(seed: &str, start: usize, length: usize) -> String {
     let mut password = String::new();
     
     for i in start-1..start + length - 1 {
-        let c = char_at(i, seed).unwrap();
+        let c = char_at(i, seed);
         password.push(c);
     }
 
     password
 }
 
-fn char_at(i: usize, seed: &str) -> Option<char> {
-    if i < seed.len() {
-        return seed.chars().nth(i);
+fn char_at(mut i: usize, seed: &str) -> char {
+    let seed = seed.as_bytes();
+    while i >= seed.len() {
+        i = get_source_index(i, seed.len());
     }
-
-    let (cpos, cg) = get_pos_and_copy_group(i, seed);
-    return char_at(cg + cpos - 1, seed);
+    
+    return seed[i] as char;
 }
 
-fn get_pos_and_copy_group(i: usize, seed: &str) -> (usize, usize) {
-    let Some(m) = i.checked_sub(seed.len()) else {
-        return (0, 0);
-    };
+fn get_source_index(i: usize, seed_len: usize) -> usize {
+    let m = i - seed_len;
     let k = ((8 * m + 1).isqrt() - 1) / 2 + 1;
     let pos = m - k * (k - 1) / 2;
-    (k - pos - 1, k)
+    2 * k - pos - 2
 }
 
 fn solve(input: &str) -> Result<(String, String), Box<dyn error::Error>> {
@@ -57,7 +55,6 @@ fn solve(input: &str) -> Result<(String, String), Box<dyn error::Error>> {
         .parse()?;
 
     let password = generate_password_better(seed, password_start, password_length);
-
     let crazy_password = generate_password_better(seed, password_start + 100000000000000, password_length);
 
     Ok((password, crazy_password))
@@ -76,10 +73,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn day_8_part_1_example() {
-        let (part_1, _) = solve("Seed: abcde
-password start: 60
-password length: 8").unwrap();
+    fn example() {
+        let (part_1, part_2) = solve("Seed: abcde
+Password start: 60
+Password length: 8").unwrap();
         assert_eq!(part_1, "dceacbed");
+        assert_eq!(part_2, "edebcaac");
     }
 }
